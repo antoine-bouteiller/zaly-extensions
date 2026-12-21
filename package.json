@@ -26,6 +26,7 @@
     "@zaly/ai": "0.15.0",
     "@zaly/plugin": "0.15.0",
     "@zaly/shared": "0.15.0",
+    "@zaly/tui": "0.15.0",
     "lefthook": "2.3.3",
     "typebox": "1.4.10"
   },
@@ -34,6 +35,7 @@
     "@zaly/ai": "*",
     "@zaly/plugin": "*",
     "@zaly/shared": "*",
+    "@zaly/tui": "*",
     "typebox": "^1.4.10"
   }
 }

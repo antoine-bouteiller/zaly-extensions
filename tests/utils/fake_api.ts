@@ -32,6 +32,14 @@ interface RegisteredAction {
   fn: (ctx: ActionCtx) => unknown
 }
 
+export interface RegisteredWidget {
+  type: string
+  kind: unknown
+  desc?: string
+  render?: (props: unknown, ctx: unknown) => string
+  visible?: (props: unknown) => unknown
+}
+
 interface FakeUi {
   input: (opts: unknown) => Promise<string | undefined>
   interactive: boolean
@@ -45,7 +53,9 @@ export interface FakeApi {
   readonly sent: unknown[]
   readonly state: { cwd: string; trusted: boolean }
   readonly ui: FakeUi
+  readonly widgets: RegisteredWidget[]
   call: (name: string, params: unknown, ctx?: Partial<ToolContext>) => Promise<unknown>
+  dispose: () => Promise<void>
   emit: (type: string, event: unknown) => Promise<void>
   renderPrompt: (name: string) => Promise<string>
   toolNames: () => string[]
@@ -54,10 +64,12 @@ export interface FakeApi {
 /** A recording stand-in for the parts of `PluginApi` these plugins touch. */
 export const createFakeApi = (cwd = process.cwd()): FakeApi => {
   const actions: RegisteredAction[] = []
+  const disposers: (() => unknown)[] = []
   const handlers = new Map<string, Handler[]>()
   const prompts: RegisteredPrompt[] = []
   const sent: unknown[] = []
   const tools: RegisteredTool[] = []
+  const widgets: RegisteredWidget[] = []
   const state = { cwd, trusted: true }
   const ui: FakeUi = {
     input: () => Promise.resolve(undefined),
@@ -78,6 +90,7 @@ export const createFakeApi = (cwd = process.cwd()): FakeApi => {
         return () => undefined
       },
     },
+    onDispose: (dispose: () => unknown) => disposers.push(dispose),
     prompts: { register: (prompt: RegisteredPrompt) => prompts.push(prompt) },
     tools: {
       register: (tool: RegisteredTool) => {
@@ -102,6 +115,10 @@ export const createFakeApi = (cwd = process.cwd()): FakeApi => {
         actions.push(action)
         return () => undefined
       },
+      registerWidget: (widget: RegisteredWidget) => {
+        widgets.push(widget)
+        return () => undefined
+      },
     },
   })
 
@@ -122,6 +139,12 @@ export const createFakeApi = (cwd = process.cwd()): FakeApi => {
       await tool.preflight?.(params, context)
       return tool.call(params, context)
     },
+    dispose: async () => {
+      for (const dispose of disposers.toReversed()) {
+        // oxlint-disable-next-line no-await-in-loop -- zaly awaits cleanup callbacks in reverse order
+        await dispose()
+      }
+    },
     emit: async (type, event) => {
       for (const handler of handlers.get(type) ?? []) {
         // oxlint-disable-next-line no-await-in-loop -- zaly awaits mutable hooks serially
@@ -140,5 +163,6 @@ export const createFakeApi = (cwd = process.cwd()): FakeApi => {
     state,
     toolNames: () => tools.map((tool) => tool.name),
     ui,
+    widgets,
   }
 }

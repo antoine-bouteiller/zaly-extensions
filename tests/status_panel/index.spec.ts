@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'bun:test'
+
+import type { FooterStyle } from '../../plugins/status_panel/format.ts'
+import { makeStatusPanelPlugin } from '../../plugins/status_panel/index.ts'
+import type { FakeApi, RegisteredWidget } from '../utils/fake_api.ts'
+import { createFakeApi } from '../utils/fake_api.ts'
+
+const identity = (text: string) => text
+const plain: FooterStyle = { dim: identity, error: identity, muted: identity, warn: identity }
+
+interface Usage {
+  cacheRead: number
+  cacheWrite: number
+  contextSize: number
+  input: number
+  output: number
+}
+
+interface Props {
+  model?: { spec: { contextSize: number } }
+  tasks?: { elapsedMs: number; type: string }[]
+  usage?: Usage
+}
+
+const usage = (input: number, cacheRead: number, cacheWrite = 0): Usage => ({
+  cacheRead,
+  cacheWrite,
+  contextSize: input + cacheRead + cacheWrite,
+  input,
+  output: 0,
+})
+
+const active: FakeApi[] = []
+
+const setup = () => {
+  const clock = { now: 1_000_000 }
+  const fake = createFakeApi()
+  makeStatusPanelPlugin(() => clock.now)(fake.api)
+  active.push(fake)
+  const widget = (kind: string): RegisteredWidget => {
+    const found = fake.widgets.find((candidate) => candidate.kind === kind)
+    if (found === undefined) {
+      throw new Error(`footer widget ${kind} was not registered`)
+    }
+    return found
+  }
+  const render = (kind: string, props: Props) => widget(kind).render?.(props, { style: plain })
+  const visible = (kind: string, props: Props) => widget(kind).visible?.(props) ?? true
+  const respond = async (output: number, elapsedMs: number) => {
+    await fake.emit('agent:message-start', { message: { content: [], role: 'assistant' } })
+    clock.now += elapsedMs
+    await fake.emit('agent:message-end', { message: { content: 'done', meta: { usage: { input: 0, output } }, role: 'assistant' } })
+  }
+  return { clock, fake, render, respond, visible }
+}
+
+afterEach(async () => {
+  await Promise.all(active.splice(0).map((fake) => fake.dispose()))
+})
+
+describe('status_panel', () => {
+  it('registers the three footer widgets', () => {
+    const { fake } = setup()
+    expect(fake.widgets.map((widget) => [widget.type, widget.kind])).toEqual([
+      ['footer', 'ctx_bar'],
+      ['footer', 'turn_metrics'],
+      ['footer', 'task_timer'],
+    ])
+    expect(fake.widgets.every((widget) => typeof widget.desc === 'string')).toBe(true)
+  })
+
+  it('shows the last request against the model context window', () => {
+    const { render } = setup()
+    const model = { spec: { contextSize: 1_000_000 } }
+    expect(render('ctx_bar', { model, usage: usage(1000, 447_000) })).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(render('ctx_bar', { model, usage: usage(0, 0) })).toBe('ctx ·········· — / 1.0M')
+    expect(render('ctx_bar', {})).toBe('ctx ·········· — / —')
+  })
+
+  it('times assistant responses and reports cache hits from the last step', async () => {
+    const { render, respond, visible } = setup()
+    expect(visible('turn_metrics', {})).toBe(false)
+    expect(visible('turn_metrics', { usage: usage(0, 5000) })).toBe(true)
+    await respond(108, 2000)
+    expect(visible('turn_metrics', {})).toBe(true)
+    expect(render('turn_metrics', { usage: usage(0, 5000) })).toBe('cache 100% · 54 tok/s')
+  })
+
+  it('ignores other messages, responses without a start, and clears on a new session', async () => {
+    const { fake, render, respond } = setup()
+    await fake.emit('agent:message-start', { message: { content: 'hi', role: 'user' } })
+    await fake.emit('agent:message-end', { message: { content: 'done', meta: { usage: { input: 0, output: 50 } }, role: 'assistant' } })
+    expect(render('turn_metrics', {})).toBe('')
+    await respond(100, 4000)
+    expect(render('turn_metrics', {})).toBe('25 tok/s')
+    await respond(0, 1000)
+    expect(render('turn_metrics', {})).toBe('')
+    await respond(100, 4000)
+    await fake.emit('session:ready', { trigger: 'switch' })
+    expect(render('turn_metrics', {})).toBe('')
+  })
+
+  it('keeps the task clock moving between task snapshots', () => {
+    const { clock, render, visible } = setup()
+    const tasks = [{ elapsedMs: 5000, type: 'bash' }]
+    expect(visible('task_timer', {})).toBe(false)
+    expect(visible('task_timer', { tasks })).toBe(true)
+    expect(render('task_timer', { tasks })).toBe('1 bash (5s)')
+    clock.now += 60_000
+    expect(render('task_timer', { tasks })).toBe('1 bash (1m05s)')
+    const next = [
+      { elapsedMs: 70_000, type: 'bash' },
+      { elapsedMs: 1000, type: 'fetch' },
+    ]
+    expect(render('task_timer', { tasks: next })).toBe('2 tasks (1m10s)')
+    expect(render('task_timer', { tasks: [] })).toBe('')
+  })
+})
