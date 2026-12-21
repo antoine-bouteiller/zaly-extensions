@@ -3,3 +3,24 @@ coverageReporter = ["text", "lcov"]
 
 [fmt]
 config = "node_modules/@antoine-bouteiller/devkit/dist/fmt.json"
+
+[lint]
+config = "node_modules/@antoine-bouteiller/devkit/dist/base.json"
+reportUnusedDisableDirectives = "error"
+typeAware = true
+typeCheck = true
+
+[lint.rules]
+"filename-case" = ["error", { cases = { snakeCase = true } }]
+# TypeBox builders (`Type.Object`) and `Check` are plain functions.
+"new-cap" = ["error", { capIsNewExceptionPattern = '^(Type\.|Check$)' }]
+"sort-keys" = ["error", "asc", { allowLineSeparatedGroups = true, natural = true }]
+
+# The single audited location for test-double casts onto host interfaces.
+[[lint.overrides]]
+files = ["tests/utils/casts.ts"]
+rules = { "typescript/no-unnecessary-type-parameters" = "off", "typescript/no-unsafe-type-assertion" = "off" }
+
+[[lint.overrides]]
+files = ["tests/**"]
+rules = { "unicorn/no-null" = "off" }
