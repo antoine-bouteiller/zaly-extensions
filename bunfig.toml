@@ -1,0 +1,5 @@
+[test]
+coverageReporter = ["text", "lcov"]
+
+[fmt]
+config = "node_modules/@antoine-bouteiller/devkit/dist/fmt.json"
