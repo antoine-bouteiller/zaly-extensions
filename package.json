@@ -21,7 +21,7 @@
     "@oh-my-pi/hashline": "18.1.5"
   },
   "devDependencies": {
-    "@antoine-bouteiller/devkit": "0.5.2",
+    "@antoine-bouteiller/devkit": "0.5.3",
     "@types/bun": "1.5.0",
     "@zaly/ai": "0.15.0",
     "@zaly/plugin": "0.15.0",
