@@ -58,18 +58,36 @@ const contextTone = (percent: number): Tone => {
   return 'muted'
 }
 
+const contextValues = (tokens: number | undefined, limit: number) => {
+  const window = limit > 0 ? formatTokens(limit) : '—'
+  const percent = tokens === undefined || limit <= 0 ? undefined : (tokens / limit) * 100
+  const values = percent === undefined || tokens === undefined ? `— / ${window}` : `${percent.toFixed(1)}% · ${formatTokens(tokens)} / ${window}`
+  return { percent, values }
+}
+
+/**
+ * Columns `renderContextBar` needs: with the bar, or without it when `compact`.
+ * Every glyph it draws is one column wide.
+ */
+export const contextBarWidth = (tokens: number | undefined, limit: number, compact = false): number => {
+  const { values } = contextValues(tokens, limit)
+  return 'ctx '.length + (compact ? 0 : CONTEXT_BAR_WIDTH + 1) + values.length
+}
+
 /**
  * `ctx ■■■■······ 44.8% · 448k / 1.0M`, coloured by how full the window is.
  * `tokens` is undefined before the first response, and `limit` is 0 when the model is unknown.
+ * Drops the bar, keeping `ctx 44.8% · 448k / 1.0M`, when the full line is wider than `width` columns.
  */
-export const renderContextBar = (tokens: number | undefined, limit: number, style: FooterStyle): string => {
-  const window = limit > 0 ? formatTokens(limit) : '—'
-  const percent = tokens === undefined || limit <= 0 ? undefined : (tokens / limit) * 100
+export const renderContextBar = (tokens: number | undefined, limit: number, style: FooterStyle, width = Infinity): string => {
+  const { percent, values } = contextValues(tokens, limit)
   const paint = style[percent === undefined ? 'muted' : contextTone(percent)]
+  if (width < contextBarWidth(tokens, limit)) {
+    return `${paint('ctx')} ${paint(values)}`
+  }
   const filled = percent === undefined ? 0 : Math.round((Math.min(100, percent) / 100) * CONTEXT_BAR_WIDTH)
   const full = filled > 0 ? paint('■'.repeat(filled)) : ''
   const empty = filled < CONTEXT_BAR_WIDTH ? style.dim('·'.repeat(CONTEXT_BAR_WIDTH - filled)) : ''
-  const values = percent === undefined || tokens === undefined ? `— / ${window}` : `${percent.toFixed(1)}% · ${formatTokens(tokens)} / ${window}`
   return `${paint('ctx')} ${full}${empty} ${paint(values)}`
 }
 

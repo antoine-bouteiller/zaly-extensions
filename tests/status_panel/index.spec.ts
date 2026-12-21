@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 
+import { createCtx, createRender } from '@zaly/tui'
+import { box } from '@zaly/tui/widgets/box'
+import { text } from '@zaly/tui/widgets/text'
+
 import type { FooterStyle } from '../../plugins/status_panel/format.ts'
 import { makeStatusPanelPlugin } from '../../plugins/status_panel/index.ts'
 import type { FakeApi, RegisteredWidget } from '../utils/fake_api.ts'
 import { createFakeApi } from '../utils/fake_api.ts'
 
-const identity = (text: string) => text
+const identity = (value: string) => value
 const plain: FooterStyle = { dim: identity, error: identity, muted: identity, warn: identity }
 
 interface Usage {
@@ -45,13 +49,23 @@ const setup = () => {
     return found
   }
   const render = (kind: string, props: Props) => widget(kind).render?.(props, { style: plain })
+  /** Lays the widget out after `before` in a row shaped like zaly's footer: one visible line, overflow wrapped away. */
+  const renderInFooter = async (kind: string, props: Props, before: string, width: number) => {
+    const factory = widget(kind).widget
+    if (factory === undefined) {
+      throw new Error(`footer widget ${kind} does not build a node`)
+    }
+    const footer = () => box({ flexDirection: 'row', flexWrap: 'wrap', gap: 1, height: 1, rowGap: 0 }, text(before), factory(props))
+    const [line = ''] = await createRender(footer, await createCtx({ width }))
+    return Bun.stripANSI(line).trimEnd()
+  }
   const visible = (kind: string, props: Props) => widget(kind).visible?.(props) ?? true
   const respond = async (output: number, elapsedMs: number) => {
     await fake.emit('agent:message-start', { message: { content: [], role: 'assistant' } })
     clock.now += elapsedMs
     await fake.emit('agent:message-end', { message: { content: 'done', meta: { usage: { input: 0, output } }, role: 'assistant' } })
   }
-  return { clock, fake, render, respond, visible }
+  return { clock, fake, render, renderInFooter, respond, visible }
 }
 
 afterEach(async () => {
@@ -69,12 +83,22 @@ describe('status_panel', () => {
     expect(fake.widgets.every((widget) => typeof widget.desc === 'string')).toBe(true)
   })
 
-  it('shows the last request against the model context window', () => {
-    const { render } = setup()
+  it('shows the last request against the model context window', async () => {
+    const { renderInFooter } = setup()
     const model = { spec: { contextSize: 1_000_000 } }
-    expect(render('ctx_bar', { model, usage: usage(1000, 447_000) })).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
-    expect(render('ctx_bar', { model, usage: usage(0, 0) })).toBe('ctx ·········· — / 1.0M')
-    expect(render('ctx_bar', {})).toBe('ctx ·········· — / —')
+    expect(await renderInFooter('ctx_bar', { model, usage: usage(1000, 447_000) }, 'ready', 80)).toBe('ready ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', { model, usage: usage(0, 0) }, 'ready', 80)).toBe('ready ctx ·········· — / 1.0M')
+    expect(await renderInFooter('ctx_bar', {}, 'ready', 80)).toBe('ready ctx ·········· — / —')
+  })
+
+  it('drops the bar before dropping the context bar from a narrow footer', async () => {
+    const { renderInFooter } = setup()
+    const props = { model: { spec: { contextSize: 1_000_000 } }, usage: usage(1000, 447_000) }
+    // 'streaming ' takes 10 columns; the full bar needs 34 and the values alone 23.
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 44)).toBe('streaming ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 43)).toBe('streaming ctx 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 33)).toBe('streaming ctx 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 32)).toBe('streaming')
   })
 
   it('times assistant responses and reports cache hits from the last step', async () => {

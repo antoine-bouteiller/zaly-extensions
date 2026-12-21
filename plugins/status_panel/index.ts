@@ -1,10 +1,37 @@
-import type { PluginApi } from '@zaly/plugin'
+import type { AppState, PluginApi } from '@zaly/plugin'
+import type { Layout } from '@zaly/tui'
 import { signal } from '@zaly/tui'
+import type { TextCtx } from '@zaly/tui/widgets/text'
+import { Text } from '@zaly/tui/widgets/text'
 
-import { cacheHitPercent, renderContextBar, renderTasks, renderTurnMetrics } from './format.ts'
+import { cacheHitPercent, contextBarWidth, renderContextBar, renderTasks, renderTurnMetrics } from './format.ts'
 import { createThroughput } from './throughput.ts'
 
 const CLOCK_TICK_MS = 1000
+
+/**
+ * Footer text that asks the layout for its compact width only, so zaly's wrapping footer row keeps it on the
+ * visible line instead of pushing it to the clipped one, then grows into the row's free space.
+ * `content` sees the width it was given and picks the form that fits.
+ */
+class ShrinkingText extends Text {
+  readonly #compactWidth: () => number
+
+  constructor(content: (ctx: TextCtx) => string, compactWidth: () => number) {
+    super({ content, flexGrow: 1, wrap: 'none' })
+    this.#compactWidth = compactWidth
+  }
+
+  override layout(): Layout {
+    const width = this.#compactWidth()
+    return { minWidth: width, width }
+  }
+}
+
+const contextUsage = (props: Readonly<AppState>): [tokens: number | undefined, limit: number] => {
+  const tokens = props.usage === undefined || props.usage.contextSize === 0 ? undefined : props.usage.contextSize
+  return [tokens, props.model?.spec.contextSize ?? 0]
+}
 
 /**
  * Ports the footer line of Pi's status panel as zaly footer widgets: `ctx_bar`, `turn_metrics`, and `task_timer`.
@@ -30,11 +57,12 @@ export const makeStatusPanelPlugin =
     api.ui.registerWidget({
       desc: 'Context bar: share of the model context window used by the last request',
       kind: 'ctx_bar',
-      render: (props, { style }) => {
-        const tokens = props.usage === undefined || props.usage.contextSize === 0 ? undefined : props.usage.contextSize
-        return renderContextBar(tokens, props.model?.spec.contextSize ?? 0, style)
-      },
       type: 'footer',
+      widget: (props) =>
+        new ShrinkingText(
+          ({ style, width }) => renderContextBar(...contextUsage(props), style, width),
+          () => contextBarWidth(...contextUsage(props), true)
+        ),
     })
 
     api.ui.registerWidget({

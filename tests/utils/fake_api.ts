@@ -1,6 +1,7 @@
 import type { ToolContext } from '@zaly/ai'
 import type { PluginApi } from '@zaly/plugin'
 import type { ArgsResult } from '@zaly/shared/args'
+import type { Node } from '@zaly/tui'
 
 import { asPluginApi, asResult } from './casts.ts'
 
@@ -38,6 +39,7 @@ export interface RegisteredWidget {
   desc?: string
   render?: (props: unknown, ctx: unknown) => string
   visible?: (props: unknown) => unknown
+  widget?: (props: unknown) => Node
 }
 
 interface FakeUi {

@@ -5,6 +5,7 @@ import {
   cacheHitPercent,
   formatElapsed,
   formatTokens,
+  contextBarWidth,
   renderContextBar,
   renderTasks,
   renderTurnMetrics,
@@ -42,6 +43,15 @@ describe('renderContextBar', () => {
   it('draws a ten-cell bar with the share and the token counts', () => {
     expect(renderContextBar(448_000, 1_000_000, plain)).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
     expect(renderContextBar(1_200_000, 1_000_000, plain)).toBe('ctx ■■■■■■■■■■ 120.0% · 1.2M / 1.0M')
+  })
+
+  it('drops the bar when the full line is wider than the given width', () => {
+    expect(contextBarWidth(448_000, 1_000_000)).toBe(34)
+    expect(contextBarWidth(448_000, 1_000_000, true)).toBe(23)
+    expect(renderContextBar(448_000, 1_000_000, plain, 34)).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(renderContextBar(448_000, 1_000_000, plain, 33)).toBe('ctx 44.8% · 448k / 1.0M')
+    expect(renderContextBar(90_000, 100_000, tagged, 20)).toBe('<error>ctx <error>90.0% · 90k / 100k')
+    expect(renderContextBar(undefined, 0, plain, 10)).toBe('ctx — / —')
   })
 
   it('marks unknown usage and an unknown window', () => {
