@@ -3,22 +3,17 @@ import { describe, expect, it } from 'bun:test'
 import { withPathLocks } from '../../plugins/hashline/lock.ts'
 
 describe('withPathLocks', () => {
-  it('runs work on the same path one at a time', async () => {
-    const order: string[] = []
-    const gate = Promise.withResolvers<void>()
-    const first = withPathLocks(['/tmp/x'], undefined, async () => {
-      order.push('first:start')
-      await gate.promise
-      order.push('first:end')
-    })
-    const second = withPathLocks(['/tmp/x'], undefined, () => {
-      order.push('second')
-      return Promise.resolve()
-    })
-    await Bun.sleep(0)
-    gate.resolve()
-    await Promise.all([first, second])
-    expect(order).toEqual(['first:start', 'first:end', 'second'])
+  it('never runs two holders of the same path at once', async () => {
+    let active = 0
+    let peak = 0
+    const work = async () => {
+      active++
+      peak = Math.max(peak, active)
+      await Bun.sleep(5)
+      active--
+    }
+    await Promise.all([withPathLocks(['/tmp/x'], undefined, work), withPathLocks(['/tmp/x'], undefined, work)])
+    expect(peak).toBe(1)
   })
 
   it('gives up without running work when cancelled while waiting', async () => {

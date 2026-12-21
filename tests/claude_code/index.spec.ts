@@ -7,6 +7,9 @@ import { makeClaudeCodePlugin } from '../../plugins/claude_code/index.ts'
 import { createFakeApi } from '../utils/fake_api.ts'
 import { workspace } from '../utils/workspace.ts'
 
+// Keep in sync with `actionRe` in zaly's composer: a typed `/name` outside this set is not run as a command.
+const TYPED_ACTION = /^(?<slash>\/)(?<name>[a-zA-Z_:-]+)(?:\s+(?<args>.*))?$/
+
 const write = async (path: string, content: string): Promise<void> => {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, content)
@@ -69,9 +72,9 @@ describe('claude_code commands', () => {
     await write(path, 'Old $ARGUMENTS')
     await ready()
     await write(path, 'Fix $1 then $ARGUMENTS')
-    expect(await run('frontend-fix', 'header nav')).toEqual({
+    expect(await run('frontend:fix', 'header nav')).toEqual({
       content: 'Fix header then header nav',
-      meta: { markdown: true, name: 'frontend-fix', source: 'command:frontend-fix' },
+      meta: { markdown: true, name: 'frontend:fix', source: 'command:frontend:fix' },
       role: 'user',
     })
   })
@@ -79,22 +82,33 @@ describe('claude_code commands', () => {
   it('gives colliding names distinct suffixes without taking a name another command owns', async () => {
     const { home, ready } = await setup()
     const commands = join(home, '.claude/commands')
-    const long = 'a'.repeat(70)
     await Promise.all([
       write(join(commands, 'foo-bar.md'), 'Hyphen'),
       write(join(commands, 'foo-bar-2.md'), 'Reserved suffix'),
       write(join(commands, 'foo_bar.md'), 'Underscore'),
-      write(join(commands, `${long}-one.md`), 'Long one'),
-      write(join(commands, `${long}-two.md`), 'Long two'),
     ])
     const actions = await ready()
-    const byName = new Map(actions.map((action) => [action.cmd, action.desc]))
-    expect(byName.get('foo-bar')).toBe('Hyphen')
-    expect(byName.get('foo-bar-2')).toBe('Reserved suffix')
-    expect(byName.get('foo-bar-3')).toBe('Underscore')
-    const longNames = actions.map((action) => action.cmd).filter((name) => name.startsWith('a'))
-    expect(new Set(longNames).size).toBe(2)
-    expect(longNames.every((name) => name.length <= 64)).toBe(true)
+    expect(actions.map((action) => [action.cmd, action.desc])).toEqual([
+      ['foo-bar', 'Hyphen'],
+      ['foo-bar-two', 'Reserved suffix'],
+      ['foo-bar-three', 'Underscore'],
+    ])
+  })
+
+  it('names nested commands folder:command, spells out digits, and keeps every name typeable', async () => {
+    const { home, ready } = await setup()
+    const commands = join(home, '.claude/commands')
+    await Promise.all([
+      write(join(commands, 'frontend/fix.md'), 'Fix'),
+      write(join(commands, 'db/v2/migrate-3.md'), 'Migrate'),
+      write(join(commands, '123.md'), 'Digits'),
+    ])
+    const actions = await ready()
+    const names = actions.map((action) => action.cmd)
+    expect(names).toEqual(['one-two-three', 'db:v-two:migrate-three', 'frontend:fix'])
+    for (const name of names) {
+      expect(TYPED_ACTION.exec(`/${name} some args`)?.groups?.name).toBe(name)
+    }
   })
 
   it('follows symlinks without looping on a cycle or failing on a broken link', async () => {

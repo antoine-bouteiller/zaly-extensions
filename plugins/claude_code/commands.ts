@@ -1,7 +1,7 @@
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { extname, join, relative, sep } from 'node:path'
 
-const MAX_NAME_LENGTH = 64
+const DIGIT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 
 interface CommandFile {
   path: string
@@ -48,18 +48,20 @@ const listCommandFiles = async (root: string): Promise<CommandFile[]> => {
   return files
 }
 
-const baseName = (logicalName: string): string =>
-  logicalName
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, MAX_NAME_LENGTH)
-    .replaceAll(/-+$/g, '') || 'claude-command'
+const spellDigits = (digits: string): string => Array.from(digits, (digit) => DIGIT_WORDS[Number(digit)]).join('-')
 
-const withSuffix = (name: string, suffix: number): string => {
-  const ending = `-${suffix}`
-  return `${name.slice(0, MAX_NAME_LENGTH - ending.length).replaceAll(/-+$/g, '')}${ending}`
-}
+// Zaly's composer only runs a typed `/name` made of letters, `_`, `:`, and `-`, so digits are spelled out.
+const segmentName = (segment: string): string =>
+  segment
+    .toLowerCase()
+    .replaceAll(/\d+/g, (digits) => `-${spellDigits(digits)}-`)
+    .replaceAll(/[^a-z]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
+
+/** `frontend/fix` becomes `frontend:fix`, as in Claude Code's namespaced commands. */
+const baseName = (logicalName: string): string => logicalName.split('/').map(segmentName).filter(Boolean).join(':') || 'claude-command'
+
+const withSuffix = (name: string, suffix: number): string => `${name}-${spellDigits(String(suffix))}`
 
 /** Gives each command a unique action name; a name another command already normalizes to is never taken by a suffix. */
 const nameCommands = (files: CommandFile[]): Command[] => {
