@@ -1,8 +1,11 @@
+import type { ReasoningEffort } from '@zaly/ai'
+
 /** The theme styles the footer uses. zaly's `ctx.style` provides all of them. */
 export interface FooterStyle {
   dim: (text: string) => string
   error: (text: string) => string
   muted: (text: string) => string
+  primary: (text: string) => string
   warn: (text: string) => string
 }
 
@@ -126,3 +129,17 @@ export const renderTasks = (tasks: readonly TaskSummary[], sinceSnapshotMs: numb
   const oldest = Math.max(...tasks.map((task) => task.elapsedMs)) + Math.max(0, sinceSnapshotMs)
   return style.muted(`${tasks.length} ${label} (${formatElapsed(oldest)})`)
 }
+
+const THINKING_LABELS = {
+  high: 'High',
+  low: 'Low',
+  max: 'Max',
+  medium: 'Medium',
+  minimal: 'Minimal',
+  off: 'Off',
+  xhigh: 'XHigh',
+} satisfies Record<ReasoningEffort, string>
+
+/** `Claude Opus 5.6 ∴ High`: the model name, or `No model`, and the thinking level. */
+export const renderModel = (name: string | undefined, thinking: ReasoningEffort, style: FooterStyle): string =>
+  `${style.muted(name ?? 'No model')} ${style.dim('∴')} ${style.primary(THINKING_LABELS[thinking])}`

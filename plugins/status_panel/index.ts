@@ -4,7 +4,7 @@ import { signal } from '@zaly/tui'
 import type { TextCtx } from '@zaly/tui/widgets/text'
 import { Text } from '@zaly/tui/widgets/text'
 
-import { cacheHitPercent, contextBarWidth, renderContextBar, renderTasks, renderTurnMetrics } from './format.ts'
+import { cacheHitPercent, contextBarWidth, renderContextBar, renderModel, renderTasks, renderTurnMetrics } from './format.ts'
 import { createThroughput } from './throughput.ts'
 
 const CLOCK_TICK_MS = 1000
@@ -34,7 +34,8 @@ const contextUsage = (props: Readonly<AppState>): [tokens: number | undefined, l
 }
 
 /**
- * Ports the footer line of Pi's status panel as zaly footer widgets: `ctx_bar`, `turn_metrics`, and `task_timer`.
+ * Ports the footer line of Pi's status panel as zaly footer widgets: `ctx_bar`, `turn_metrics`, `task_timer`, and
+ * `model_info`.
  *
  * @internal Exported so tests can drive the clock.
  */
@@ -89,6 +90,15 @@ export const makeStatusPanelPlugin =
       },
       type: 'footer',
       visible: (props) => (props.tasks?.length ?? 0) > 0,
+    })
+
+    api.ui.registerWidget({
+      desc: 'Active model name and thinking level, Off when the model does not reason',
+      kind: 'model_info',
+      render: (props, { style }) =>
+        renderModel(props.model?.spec.name, props.model?.spec.reasoning === true ? (props.reasoning ?? 'off') : 'off', style),
+      type: 'footer',
+      visible: (props) => props.model !== undefined || props.status !== 'loading',
     })
   }
 

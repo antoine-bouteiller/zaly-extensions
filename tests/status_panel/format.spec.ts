@@ -7,17 +7,19 @@ import {
   formatTokens,
   contextBarWidth,
   renderContextBar,
+  renderModel,
   renderTasks,
   renderTurnMetrics,
   tokensPerSecond,
 } from '../../plugins/status_panel/format.ts'
 
 const identity = (text: string) => text
-const plain: FooterStyle = { dim: identity, error: identity, muted: identity, warn: identity }
+const plain: FooterStyle = { dim: identity, error: identity, muted: identity, primary: identity, warn: identity }
 const tagged: FooterStyle = {
   dim: (text) => `<dim>${text}`,
   error: (text) => `<error>${text}`,
   muted: (text) => `<muted>${text}`,
+  primary: (text) => `<primary>${text}`,
   warn: (text) => `<warn>${text}`,
 }
 
@@ -102,5 +104,13 @@ describe('renderTasks', () => {
       )
     ).toBe('2 tasks (1m10s)')
     expect(renderTasks([], 0, plain)).toBe('')
+  })
+})
+
+describe('renderModel', () => {
+  it('shows the model name and the capitalised thinking level like Pi', () => {
+    expect(renderModel('Claude Opus 5.6', 'xhigh', tagged)).toBe('<muted>Claude Opus 5.6 <dim>∴ <primary>XHigh')
+    expect(renderModel('GPT-6.2 Sol', 'medium', plain)).toBe('GPT-6.2 Sol ∴ Medium')
+    expect(renderModel(undefined, 'off', plain)).toBe('No model ∴ Off')
   })
 })

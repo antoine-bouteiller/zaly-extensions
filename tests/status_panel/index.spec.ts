@@ -10,7 +10,7 @@ import type { FakeApi, RegisteredWidget } from '../utils/fake_api.ts'
 import { createFakeApi } from '../utils/fake_api.ts'
 
 const identity = (value: string) => value
-const plain: FooterStyle = { dim: identity, error: identity, muted: identity, warn: identity }
+const plain: FooterStyle = { dim: identity, error: identity, muted: identity, primary: identity, warn: identity }
 
 interface Usage {
   cacheRead: number
@@ -21,7 +21,9 @@ interface Usage {
 }
 
 interface Props {
-  model?: { spec: { contextSize: number } }
+  model?: { spec: { contextSize?: number; name?: string; reasoning?: boolean } }
+  reasoning?: string
+  status?: string
   tasks?: { elapsedMs: number; type: string }[]
   usage?: Usage
 }
@@ -73,12 +75,13 @@ afterEach(async () => {
 })
 
 describe('status_panel', () => {
-  it('registers the three footer widgets', () => {
+  it('registers the four footer widgets', () => {
     const { fake } = setup()
     expect(fake.widgets.map((widget) => [widget.type, widget.kind])).toEqual([
       ['footer', 'ctx_bar'],
       ['footer', 'turn_metrics'],
       ['footer', 'task_timer'],
+      ['footer', 'model_info'],
     ])
     expect(fake.widgets.every((widget) => typeof widget.desc === 'string')).toBe(true)
   })
@@ -122,6 +125,16 @@ describe('status_panel', () => {
     await respond(100, 4000)
     await fake.emit('session:ready', { trigger: 'switch' })
     expect(render('turn_metrics', {})).toBe('')
+  })
+
+  it('shows the model name and thinking level, with Off for models that do not reason', () => {
+    const { render, visible } = setup()
+    const opus = { spec: { name: 'Claude Opus 5.6', reasoning: true } }
+    expect(visible('model_info', { status: 'loading' })).toBe(false)
+    expect(visible('model_info', { status: 'ready' })).toBe(true)
+    expect(render('model_info', { model: opus, reasoning: 'high' })).toBe('Claude Opus 5.6 ∴ High')
+    expect(render('model_info', { model: { spec: { name: 'GPT-4o' } }, reasoning: 'high' })).toBe('GPT-4o ∴ Off')
+    expect(render('model_info', { model: opus })).toBe('Claude Opus 5.6 ∴ Off')
   })
 
   it('keeps the task clock moving between task snapshots', () => {
