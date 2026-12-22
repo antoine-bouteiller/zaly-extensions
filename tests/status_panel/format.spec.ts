@@ -41,29 +41,29 @@ describe('formatElapsed', () => {
 
 describe('renderContextBar', () => {
   it('draws a ten-cell bar with the share and the token counts', () => {
-    expect(renderContextBar(448_000, 1_000_000, plain)).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
-    expect(renderContextBar(1_200_000, 1_000_000, plain)).toBe('ctx ■■■■■■■■■■ 120.0% · 1.2M / 1.0M')
+    expect(renderContextBar(448_000, 1_000_000, plain)).toBe('Ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(renderContextBar(1_200_000, 1_000_000, plain)).toBe('Ctx ■■■■■■■■■■ 120.0% · 1.2M / 1.0M')
   })
 
   it('drops the bar when the full line is wider than the given width', () => {
     expect(contextBarWidth(448_000, 1_000_000)).toBe(34)
     expect(contextBarWidth(448_000, 1_000_000, true)).toBe(23)
-    expect(renderContextBar(448_000, 1_000_000, plain, 34)).toBe('ctx ■■■■······ 44.8% · 448k / 1.0M')
-    expect(renderContextBar(448_000, 1_000_000, plain, 33)).toBe('ctx 44.8% · 448k / 1.0M')
-    expect(renderContextBar(90_000, 100_000, tagged, 20)).toBe('<error>ctx <error>90.0% · 90k / 100k')
-    expect(renderContextBar(undefined, 0, plain, 10)).toBe('ctx — / —')
+    expect(renderContextBar(448_000, 1_000_000, plain, 34)).toBe('Ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(renderContextBar(448_000, 1_000_000, plain, 33)).toBe('Ctx 44.8% · 448k / 1.0M')
+    expect(renderContextBar(90_000, 100_000, tagged, 20)).toBe('<error>Ctx <error>90.0% · 90k / 100k')
+    expect(renderContextBar(undefined, 0, plain, 10)).toBe('Ctx — / —')
   })
 
   it('marks unknown usage and an unknown window', () => {
-    expect(renderContextBar(undefined, 272_000, plain)).toBe('ctx ·········· — / 272k')
-    expect(renderContextBar(34_000, 0, plain)).toBe('ctx ·········· — / —')
+    expect(renderContextBar(undefined, 272_000, plain)).toBe('Ctx ·········· — / 272k')
+    expect(renderContextBar(34_000, 0, plain)).toBe('Ctx ·········· — / —')
   })
 
   it('escalates the colour as the window fills and keeps the empty cells dim', () => {
-    expect(renderContextBar(69_000, 100_000, tagged)).toBe('<muted>ctx <muted>■■■■■■■<dim>··· <muted>69.0% · 69k / 100k')
-    expect(renderContextBar(70_000, 100_000, tagged)).toStartWith('<warn>ctx <warn>■■■■■■■<dim>···')
-    expect(renderContextBar(90_000, 100_000, tagged)).toBe('<error>ctx <error>■■■■■■■■■<dim>· <error>90.0% · 90k / 100k')
-    expect(renderContextBar(100_000, 100_000, tagged)).toBe('<error>ctx <error>■■■■■■■■■■ <error>100.0% · 100k / 100k')
+    expect(renderContextBar(69_000, 100_000, tagged)).toBe('<muted>Ctx <muted>■■■■■■■<dim>··· <muted>69.0% · 69k / 100k')
+    expect(renderContextBar(70_000, 100_000, tagged)).toStartWith('<warn>Ctx <warn>■■■■■■■<dim>···')
+    expect(renderContextBar(90_000, 100_000, tagged)).toBe('<error>Ctx <error>■■■■■■■■■<dim>· <error>90.0% · 90k / 100k')
+    expect(renderContextBar(100_000, 100_000, tagged)).toBe('<error>Ctx <error>■■■■■■■■■■ <error>100.0% · 100k / 100k')
   })
 })
 
@@ -81,8 +81,8 @@ describe('turn metrics', () => {
   })
 
   it('joins the known metrics in muted', () => {
-    expect(renderTurnMetrics(100, 54.4, tagged)).toBe('<muted>cache 100% · 54 tok/s')
-    expect(renderTurnMetrics(87.4, undefined, plain)).toBe('cache 87%')
+    expect(renderTurnMetrics(100, 54.4, tagged)).toBe('<muted>Cache 100% · 54 tok/s')
+    expect(renderTurnMetrics(87.4, undefined, plain)).toBe('Cache 87%')
     expect(renderTurnMetrics(undefined, 41.6, plain)).toBe('42 tok/s')
     expect(renderTurnMetrics(undefined, undefined, plain)).toBe('')
   })

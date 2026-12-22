@@ -86,18 +86,18 @@ describe('status_panel', () => {
   it('shows the last request against the model context window', async () => {
     const { renderInFooter } = setup()
     const model = { spec: { contextSize: 1_000_000 } }
-    expect(await renderInFooter('ctx_bar', { model, usage: usage(1000, 447_000) }, 'ready', 80)).toBe('ready ctx ■■■■······ 44.8% · 448k / 1.0M')
-    expect(await renderInFooter('ctx_bar', { model, usage: usage(0, 0) }, 'ready', 80)).toBe('ready ctx ·········· — / 1.0M')
-    expect(await renderInFooter('ctx_bar', {}, 'ready', 80)).toBe('ready ctx ·········· — / —')
+    expect(await renderInFooter('ctx_bar', { model, usage: usage(1000, 447_000) }, 'ready', 80)).toBe('ready Ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', { model, usage: usage(0, 0) }, 'ready', 80)).toBe('ready Ctx ·········· — / 1.0M')
+    expect(await renderInFooter('ctx_bar', {}, 'ready', 80)).toBe('ready Ctx ·········· — / —')
   })
 
   it('drops the bar before dropping the context bar from a narrow footer', async () => {
     const { renderInFooter } = setup()
     const props = { model: { spec: { contextSize: 1_000_000 } }, usage: usage(1000, 447_000) }
     // 'streaming ' takes 10 columns; the full bar needs 34 and the values alone 23.
-    expect(await renderInFooter('ctx_bar', props, 'streaming', 44)).toBe('streaming ctx ■■■■······ 44.8% · 448k / 1.0M')
-    expect(await renderInFooter('ctx_bar', props, 'streaming', 43)).toBe('streaming ctx 44.8% · 448k / 1.0M')
-    expect(await renderInFooter('ctx_bar', props, 'streaming', 33)).toBe('streaming ctx 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 44)).toBe('streaming Ctx ■■■■······ 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 43)).toBe('streaming Ctx 44.8% · 448k / 1.0M')
+    expect(await renderInFooter('ctx_bar', props, 'streaming', 33)).toBe('streaming Ctx 44.8% · 448k / 1.0M')
     expect(await renderInFooter('ctx_bar', props, 'streaming', 32)).toBe('streaming')
   })
 
@@ -107,7 +107,7 @@ describe('status_panel', () => {
     expect(visible('turn_metrics', { usage: usage(0, 5000) })).toBe(true)
     await respond(108, 2000)
     expect(visible('turn_metrics', {})).toBe(true)
-    expect(render('turn_metrics', { usage: usage(0, 5000) })).toBe('cache 100% · 54 tok/s')
+    expect(render('turn_metrics', { usage: usage(0, 5000) })).toBe('Cache 100% · 54 tok/s')
   })
 
   it('ignores other messages, responses without a start, and clears on a new session', async () => {

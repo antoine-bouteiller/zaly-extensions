@@ -71,24 +71,24 @@ const contextValues = (tokens: number | undefined, limit: number) => {
  */
 export const contextBarWidth = (tokens: number | undefined, limit: number, compact = false): number => {
   const { values } = contextValues(tokens, limit)
-  return 'ctx '.length + (compact ? 0 : CONTEXT_BAR_WIDTH + 1) + values.length
+  return 'Ctx '.length + (compact ? 0 : CONTEXT_BAR_WIDTH + 1) + values.length
 }
 
 /**
- * `ctx ■■■■······ 44.8% · 448k / 1.0M`, coloured by how full the window is.
+ * `Ctx ■■■■······ 44.8% · 448k / 1.0M`, coloured by how full the window is.
  * `tokens` is undefined before the first response, and `limit` is 0 when the model is unknown.
- * Drops the bar, keeping `ctx 44.8% · 448k / 1.0M`, when the full line is wider than `width` columns.
+ * Drops the bar, keeping `Ctx 44.8% · 448k / 1.0M`, when the full line is wider than `width` columns.
  */
 export const renderContextBar = (tokens: number | undefined, limit: number, style: FooterStyle, width = Infinity): string => {
   const { percent, values } = contextValues(tokens, limit)
   const paint = style[percent === undefined ? 'muted' : contextTone(percent)]
   if (width < contextBarWidth(tokens, limit)) {
-    return `${paint('ctx')} ${paint(values)}`
+    return `${paint('Ctx')} ${paint(values)}`
   }
   const filled = percent === undefined ? 0 : Math.round((Math.min(100, percent) / 100) * CONTEXT_BAR_WIDTH)
   const full = filled > 0 ? paint('■'.repeat(filled)) : ''
   const empty = filled < CONTEXT_BAR_WIDTH ? style.dim('·'.repeat(CONTEXT_BAR_WIDTH - filled)) : ''
-  return `${paint('ctx')} ${full}${empty} ${paint(values)}`
+  return `${paint('Ctx')} ${full}${empty} ${paint(values)}`
 }
 
 /** Share of the last step's prompt served from cache, or undefined before any prompt. */
@@ -103,10 +103,10 @@ export const cacheHitPercent = (usage: PromptUsage | undefined): number | undefi
 export const tokensPerSecond = (outputTokens: number, elapsedMs: number): number | undefined =>
   elapsedMs > 0 && outputTokens > 0 ? outputTokens / (elapsedMs / 1000) : undefined
 
-/** `cache 100% · 54 tok/s`, leaving out whichever is unknown. */
+/** `Cache 100% · 54 tok/s`, leaving out whichever is unknown. */
 export const renderTurnMetrics = (cacheHit: number | undefined, rate: number | undefined, style: FooterStyle): string => {
   const metrics = [
-    cacheHit === undefined ? undefined : `cache ${cacheHit.toFixed(0)}%`,
+    cacheHit === undefined ? undefined : `Cache ${cacheHit.toFixed(0)}%`,
     rate === undefined ? undefined : `${Math.round(rate)} tok/s`,
   ].filter((metric) => metric !== undefined)
   return metrics.length === 0 ? '' : style.muted(metrics.join(METRIC_SEPARATOR))
