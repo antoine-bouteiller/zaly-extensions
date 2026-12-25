@@ -13,7 +13,7 @@
         "@zaly/ai": "0.15.0",
         "@zaly/plugin": "0.15.0",
         "@zaly/shared": "0.15.0",
-        "@zaly/tui": "0.15.0",
+        "@zaly/tui": "0.16.2",
         "lefthook": "2.3.3",
         "typebox": "1.4.10",
       },
@@ -295,7 +295,7 @@
 
     "@zaly/shared": ["@zaly/shared@0.15.0", "", { "dependencies": { "pathe": "^2.0.3", "proper-lockfile": "^4.1.2", "quickjs-wasi": "^3.10.0" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-Hbv1scZzBFW5VGcUdNhPGKex0xma0JLaY5xAhri4oVtpzsbRjCZHRx79n5+plGAzPFSztjMcVcXRMrDK8QTNeQ=="],
 
-    "@zaly/tui": ["@zaly/tui@0.15.0", "", { "dependencies": { "@mathjax/src": "^4.1.3", "@zaly/shared": "0.15.0", "diff": "^9.0.0", "marked": "^18.4.2", "pathe": "^2.0.3", "shiki": "^4.6.1" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-kpFuOM7jv75AAq/8wNyFjNgr28tsx37JOD/FOd0JxaEhVtudicrs9e2JVVqyn4yAEr0JCAdHOAX+feyP+lEg5w=="],
+    "@zaly/tui": ["@zaly/tui@0.16.2", "", { "dependencies": { "@mathjax/src": "^4.1.3", "@zaly/shared": "0.16.2", "diff": "^9.0.0", "marked": "^18.4.2", "pathe": "^2.0.3", "shiki": "^4.6.1" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-Zg/WZv9useV+G/qZwFsTHAq2BYbaEEnPW67JhG2urWLIGedVS5bU06/D/l7y5Kv64rNfymU6Ve/0uauOO6nCjw=="],
 
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 
@@ -508,6 +508,12 @@
     "@anthropic-ai/sandbox-runtime/zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
 
     "@img/sharp-wasm32/@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
+
+    "@zaly/config/@zaly/tui": ["@zaly/tui@0.15.0", "", { "dependencies": { "@mathjax/src": "^4.1.3", "@zaly/shared": "0.15.0", "diff": "^9.0.0", "marked": "^18.4.2", "pathe": "^2.0.3", "shiki": "^4.6.1" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-kpFuOM7jv75AAq/8wNyFjNgr28tsx37JOD/FOd0JxaEhVtudicrs9e2JVVqyn4yAEr0JCAdHOAX+feyP+lEg5w=="],
+
+    "@zaly/plugin/@zaly/tui": ["@zaly/tui@0.15.0", "", { "dependencies": { "@mathjax/src": "^4.1.3", "@zaly/shared": "0.15.0", "diff": "^9.0.0", "marked": "^18.4.2", "pathe": "^2.0.3", "shiki": "^4.6.1" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-kpFuOM7jv75AAq/8wNyFjNgr28tsx37JOD/FOd0JxaEhVtudicrs9e2JVVqyn4yAEr0JCAdHOAX+feyP+lEg5w=="],
+
+    "@zaly/tui/@zaly/shared": ["@zaly/shared@0.16.2", "", { "dependencies": { "pathe": "^2.0.3", "proper-lockfile": "^4.1.2", "quickjs-wasi": "^3.10.0" }, "optionalDependencies": { "sharp": "^0.35.6" } }, "sha512-qE9csQ60GDVzQOcN2q5p4JFlJKCHxOUmtcSrt4lnxKUU9oTtX6mwreE16O/+R9WUgssdpjhZrP4VhHjTqJ2LMA=="],
 
     "speech-rule-engine/commander": ["commander@14.0.3", "", {}, "sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw=="],
   }
