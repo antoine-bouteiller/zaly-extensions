@@ -1,4 +1,11 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: ['github>antoine-bouteiller/renovate'],
+  packageRules: [
+    {
+      description: 'Zaly Group',
+      groupName: 'zaly',
+      matchPackageNames: ['@zaly/**'],
+    },
+  ],
 }
